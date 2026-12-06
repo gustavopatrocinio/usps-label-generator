@@ -58,12 +58,15 @@ Package: 10 oz, 9 x 6 x 2 in.
 
 ### What I'd do next
 
-- Let the user choose among rates before buying.
-- Verify addresses with EasyPost before creating the shipment.
+This is a time-boxed prototype. In a production project I would map these concerns up front and design for them from the start, so the system is robust, scalable and easy to maintain:
+
+- Idempotency key on the purchase, plus a "you just created an identical label" warning, to prevent accidental double purchases.
+- Run the purchase as a queued job with retries and a label status (pending, purchased, failed), instead of calling EasyPost inside the request.
+- Reconcile cases where the purchase succeeds but the database write fails.
+- Let the user choose among rates, and verify addresses with EasyPost before creating the shipment.
 - Download label files to private storage, since external URLs may expire.
-- Add an idempotency key and a queue for the purchase, and reconcile cases where the purchase succeeds but the database write fails.
+- Typed address objects or columns if we need to filter or report by address.
 - Rate limiting, error monitoring, CI and frontend tests.
-- Add an idempotency key to the purchase and a "you just created an identical label" warning, to prevent accidental double purchases.
 
 ## Other relevant instructions
 
