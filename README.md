@@ -54,6 +54,7 @@ Package: 10 oz, 9 x 6 x 2 in.
 - Each user only sees their own labels. Another user's label returns 404, so its existence is not revealed.
 - Label URL and metadata are stored in MySQL. Addresses and parcel are JSON snapshots, since a label is a historical record and I don't query by those fields.
 - Printing opens the label in a clean window and calls the browser print dialog.
+- Identical labels are allowed, since a user may legitimately ship several identical packages. The submit button is disabled while the request is in flight to avoid accidental double submits.
 
 ### What I'd do next
 
@@ -62,6 +63,7 @@ Package: 10 oz, 9 x 6 x 2 in.
 - Download label files to private storage, since external URLs may expire.
 - Add an idempotency key and a queue for the purchase, and reconcile cases where the purchase succeeds but the database write fails.
 - Rate limiting, error monitoring, CI and frontend tests.
+- Add an idempotency key to the purchase and a "you just created an identical label" warning, to prevent accidental double purchases.
 
 ## Other relevant instructions
 

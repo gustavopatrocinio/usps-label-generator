@@ -8,6 +8,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 class LabelTest extends TestCase
 {
@@ -126,5 +127,33 @@ class LabelTest extends TestCase
         $label = Label::factory()->for($owner)->create();
 
         $this->actingAs($intruder)->get(route('labels.show', $label))->assertNotFound();
+    }
+
+    public static function invalidPayloads(): array
+    {
+        return [
+            'missing from street' => [['from' => ['street1' => '']], 'from.street1'],
+            'missing destination city' => [['to' => ['city' => '']], 'to.city'],
+            'invalid state' => [['to' => ['state' => 'XX']], 'to.state'],
+            'short zip' => [['from' => ['zip' => '123']], 'from.zip'],
+            'zero weight' => [['parcel' => ['weight' => 0]], 'parcel.weight'],
+            'weight over limit' => [['parcel' => ['weight' => 2000]], 'parcel.weight'],
+            'negative length' => [['parcel' => ['length' => -1]], 'parcel.length'],
+            'non numeric width' => [['parcel' => ['width' => 'abc']], 'parcel.width'],
+        ];
+    }
+
+    #[DataProvider('invalidPayloads')]
+    public function test_it_rejects_invalid_input(array $overrides, string $errorKey): void
+    {
+        Http::fake();
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->post('/labels', $this->payload($overrides))
+            ->assertSessionHasErrors($errorKey);
+
+        Http::assertNothingSent();
+        $this->assertDatabaseCount('labels', 0);
     }
 }

@@ -25,7 +25,7 @@ class LabelResource extends JsonResource
             'from_address' => $this->from_address,
             'to_address' => $this->to_address,
             'parcel' => $this->parcel,
-            'created_at' => $this->created_at->toDateTimeString(),
+            'created_at' => $this->created_at->toIso8601String(),
         ];
     }
 }

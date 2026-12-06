@@ -33,7 +33,7 @@ export default function Index({ labels }) {
                             )}
                             {labels.data.map((l) => (
                                 <tr key={l.id}>
-                                    <td className="px-4 py-3">{l.created_at}</td>
+                                    <td className="px-4 py-3">{new Date(l.created_at).toLocaleString()}</td>
                                     <td className="px-4 py-3">{l.to_address?.name}</td>
                                     <td className="px-4 py-3">{l.carrier} {l.service}</td>
                                     <td className="px-4 py-3">${l.rate}</td>
