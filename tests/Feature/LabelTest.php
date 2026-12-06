@@ -5,12 +5,11 @@ namespace Tests\Feature;
 use App\Models\Label;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia as Assert;
-use Tests\TestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Illuminate\Http\Client\ConnectionException;
-
+use Tests\TestCase;
 
 class LabelTest extends TestCase
 {

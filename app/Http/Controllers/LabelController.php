@@ -4,16 +4,16 @@ namespace App\Http\Controllers;
 
 use App\Exceptions\EasyPostException;
 use App\Http\Requests\StoreLabelRequest;
+use App\Http\Resources\LabelResource;
 use App\Models\Label;
 use App\Services\EasyPostService;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
-use App\Http\Resources\LabelResource;
+use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
 use Inertia\Response;
-use Illuminate\Support\Facades\Log;
 use Throwable;
 
 class LabelController extends Controller
