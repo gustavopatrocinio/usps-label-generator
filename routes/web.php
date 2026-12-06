@@ -3,6 +3,7 @@
 use App\Http\Controllers\ProfileController;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\LabelController;
 use Inertia\Inertia;
 
 Route::get('/', function () {
@@ -22,6 +23,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+    Route::get('/labels', [LabelController::class, 'index'])->name('labels.index');
+    Route::get('/labels/create', [LabelController::class, 'create'])->name('labels.create');
+    Route::post('/labels', [LabelController::class, 'store'])->name('labels.store');
+    Route::get('/labels/{label}', [LabelController::class, 'show'])->name('labels.show');
 });
 
 require __DIR__.'/auth.php';
