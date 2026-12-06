@@ -30,6 +30,12 @@ export default function AuthenticatedLayout({ header, children }) {
                                 >
                                     Dashboard
                                 </NavLink>
+                                <NavLink href={route('labels.index')} active={route().current('labels.*')}>
+                                    My labels
+                                </NavLink>
+                                <NavLink href={route('labels.create')} active={route().current('labels.create')}>
+                                    New label
+                                </NavLink>
                             </div>
                         </div>
 
