@@ -31,10 +31,10 @@ class StoreLabelRequest extends FormRequest
         ];
 
         return array_merge($address('from'), $address('to'), [
-            'parcel.weight' => ['required', 'numeric', 'gt:0', 'max:1120'],
-            'parcel.length' => ['required', 'numeric', 'gt:0', 'max:108'],
-            'parcel.width' => ['required', 'numeric', 'gt:0', 'max:108'],
-            'parcel.height' => ['required', 'numeric', 'gt:0', 'max:108'],
+            'parcel.weight' => ['required', 'numeric', 'decimal:0,2', 'min:0.1', 'max:1120'],
+            'parcel.length' => ['required', 'numeric', 'decimal:0,2', 'min:0.1', 'max:108'],
+            'parcel.width' => ['required', 'numeric', 'decimal:0,2', 'min:0.1', 'max:108'],
+            'parcel.height' => ['required', 'numeric', 'decimal:0,2', 'min:0.1', 'max:108'],
         ]);
     }
 }
