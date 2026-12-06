@@ -6,6 +6,7 @@ use App\Exceptions\EasyPostException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 
 class EasyPostService
 {
@@ -89,6 +90,11 @@ class EasyPostService
     {
         if ($response->failed()) {
             $message = $response->json('error.message') ?? 'EasyPost request failed.';
+
+            Log::warning('EasyPost request failed', [
+                'status' => $response->status(),
+                'message' => $message,
+            ]);
 
             throw new EasyPostException(is_string($message) ? $message : 'EasyPost request failed.');
         }
