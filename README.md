@@ -1,58 +1,80 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# USPS Label Generator
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Web app to generate, store, view and print USPS shipping labels through the EasyPost API.
+Laravel + React (Inertia) + MySQL. Labels are created in EasyPost test mode (VOID watermark, not billed).
 
-## About Laravel
+## Quick start
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+**Requirements:** PHP 8.3+, Composer, Node 20+, Docker.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
-
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
-
-## Learning Laravel
-
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+### Database setup
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+docker compose up -d --wait
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+This starts MySQL 8 on port 3307 with the `usps_labels` database already created. The values match `.env.example`, so nothing else is needed.
 
-## Contributing
+Prefer your own MySQL? Create a database named `usps_labels` and edit the `DB_*` values in `.env`.
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+### Install and run
 
-## Code of Conduct
+```bash
+composer install
+npm install
+cp .env.example .env
+php artisan key:generate
+```
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+Set `EASYPOST_API_KEY` in `.env`, then:
 
-## Security Vulnerabilities
+```bash
+php artisan migrate
+npm run dev        # terminal 1
+php artisan serve  # terminal 2
+```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Open http://127.0.0.1:8000, register a user and click **New label**. Sample data:
 
-## License
+| | Name | Street | City | State | ZIP |
+|---|---|---|---|---|---|
+| From | Sender | 417 Montgomery Street | San Francisco | CA | 94104 |
+| To | Receiver | 179 N Harbor Dr | Redondo Beach | CA | 90277 |
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Package: 10 oz, 9 x 6 x 2 in.
+
+## Assumptions and what I'd do next
+
+### Assumptions
+
+- The cheapest USPS rate is bought automatically, to keep the flow to one step.
+- US only. The country is forced to `US` on the server. State must be a US state code and ZIP must be `12345` or `12345-6789`.
+- Weight is in ounces and dimensions in inches (EasyPost defaults).
+- All EasyPost calls are made by the backend. A label is saved only after the purchase succeeds.
+- Each user only sees their own labels. Another user's label returns 404, so its existence is not revealed.
+- Label URL and metadata are stored in MySQL. Addresses and parcel are JSON snapshots, since a label is a historical record and I don't query by those fields.
+- Printing opens the label in a clean window and calls the browser print dialog.
+
+### What I'd do next
+
+- Let the user choose among rates before buying.
+- Verify addresses with EasyPost before creating the shipment.
+- Download label files to private storage, since external URLs may expire.
+- Add an idempotency key and a queue for the purchase, and reconcile cases where the purchase succeeds but the database write fails.
+- Rate limiting, error monitoring, CI and frontend tests.
+
+## Other relevant instructions
+
+**Tests** (SQLite in memory, EasyPost fully faked): `php artisan test`
+
+**Troubleshooting**
+- Port 3307 already in use: change the port in `docker-compose.yml` and `DB_PORT` in `.env`.
+- `Connection refused` on migrate: run `docker compose ps` and confirm MySQL is `healthy`.
+
+**Where to look**
+- `app/Services/EasyPostService.php`: the EasyPost integration.
+- `app/Http/Controllers/LabelController.php`, `app/Http/Requests/StoreLabelRequest.php`, `app/Policies/LabelPolicy.php`
+- `resources/js/Pages/Labels/`: the React screens.
+- `tests/Feature/LabelTest.php`
+
+Built with Cursor and Claude for speed; every change was reviewed.

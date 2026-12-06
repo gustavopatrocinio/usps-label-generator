@@ -1,0 +1,19 @@
+services:
+  mysql:
+    image: mysql:8
+    container_name: usps-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: secret
+      MYSQL_DATABASE: usps_labels
+    ports:
+      - "3307:3306"
+    volumes:
+      - usps-mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-psecret"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  usps-mysql-data:
