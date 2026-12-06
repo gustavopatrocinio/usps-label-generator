@@ -1,23 +1,23 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
-import { Head } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 
 export default function Dashboard() {
     return (
-        <AuthenticatedLayout
-            header={
-                <h2 className="text-xl font-semibold leading-tight text-gray-800">
-                    Dashboard
-                </h2>
-            }
-        >
+        <AuthenticatedLayout header={<h2 className="text-xl font-semibold">Dashboard</h2>}>
             <Head title="Dashboard" />
-
-            <div className="py-12">
-                <div className="mx-auto max-w-7xl sm:px-6 lg:px-8">
-                    <div className="overflow-hidden bg-white shadow-sm sm:rounded-lg">
-                        <div className="p-6 text-gray-900">
-                            You're logged in!
-                        </div>
+            <div className="mx-auto max-w-4xl px-4 py-8">
+                <div className="rounded-lg bg-white p-8 shadow">
+                    <h3 className="text-lg font-semibold">Ship a package</h3>
+                    <p className="mt-1 text-gray-600">
+                        Generate a USPS label in test mode, then print it or find it later in your history.
+                    </p>
+                    <div className="mt-6 flex gap-3">
+                        <Link href={route('labels.create')} className="rounded-md bg-gray-800 px-4 py-2 text-white">
+                            New label
+                        </Link>
+                        <Link href={route('labels.index')} className="rounded-md border px-4 py-2">
+                            My labels
+                        </Link>
                     </div>
                 </div>
             </div>
