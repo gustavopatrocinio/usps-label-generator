@@ -10,6 +10,7 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use App\Http\Resources\LabelResource;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -17,17 +18,9 @@ class LabelController extends Controller
 {
     public function index(Request $request): Response
     {
-        $labels = $request->user()->labels()
-            ->latest()
-            ->paginate(10)
-            ->through(fn (Label $l) => [
-                'id' => $l->id,
-                'service' => $l->service,
-                'rate' => $l->rate,
-                'tracking_code' => $l->tracking_code,
-                'to_name' => $l->to_address['name'] ?? null,
-                'created_at' => $l->created_at->toDateTimeString(),
-            ]);
+        $labels = LabelResource::collection(
+            $request->user()->labels()->latest()->paginate(10)
+        );
 
         return Inertia::render('Labels/Index', ['labels' => $labels]);
     }
@@ -64,6 +57,8 @@ class LabelController extends Controller
     {
         Gate::authorize('view', $label);
 
-        return Inertia::render('Labels/Show', ['label' => $label]);
+        return Inertia::render('Labels/Show', [
+            'label' => (new LabelResource($label))->resolve(),
+        ]);
     }
 }
