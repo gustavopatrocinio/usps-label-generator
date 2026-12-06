@@ -9,6 +9,8 @@ use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Illuminate\Http\Client\ConnectionException;
+
 
 class LabelTest extends TestCase
 {
@@ -155,5 +157,39 @@ class LabelTest extends TestCase
 
         Http::assertNothingSent();
         $this->assertDatabaseCount('labels', 0);
+    }
+
+    public function test_it_handles_an_easypost_connection_failure(): void
+    {
+        Http::fake(fn () => throw new ConnectionException('timeout'));
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->post('/labels', $this->payload())->assertSessionHasErrors('easypost');
+
+        $this->assertDatabaseCount('labels', 0);
+    }
+
+    public function test_it_fails_when_no_usps_rates_are_available(): void
+    {
+        Http::fake([
+            'api.easypost.com/v2/shipments' => Http::response([
+                'id' => 'shp_123',
+                'rates' => [['id' => 'rate_3', 'carrier' => 'UPS', 'service' => 'Ground', 'rate' => '3.00', 'currency' => 'USD']],
+            ]),
+        ]);
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->post('/labels', $this->payload())->assertSessionHasErrors('easypost');
+
+        Http::assertSentCount(1); // the purchase was never attempted
+        $this->assertDatabaseCount('labels', 0);
+    }
+
+    public function test_guests_cannot_create_or_view_labels(): void
+    {
+        $label = Label::factory()->create();
+
+        $this->post('/labels', $this->payload())->assertRedirect('/login');
+        $this->get(route('labels.show', $label))->assertRedirect('/login');
     }
 }

@@ -13,6 +13,8 @@ use Illuminate\Support\Facades\Gate;
 use App\Http\Resources\LabelResource;
 use Inertia\Inertia;
 use Inertia\Response;
+use Illuminate\Support\Facades\Log;
+use Throwable;
 
 class LabelController extends Controller
 {
@@ -33,22 +35,39 @@ class LabelController extends Controller
     public function store(StoreLabelRequest $request, EasyPostService $easyPost): RedirectResponse
     {
         $data = $request->validated();
-        $from = $data['from'] + ['country' => 'US'];
-        $to = $data['to'] + ['country' => 'US'];
+        $clean = fn (array $address) => array_filter($address, fn ($v) => $v !== null && $v !== '');
+
+        $from = $clean($data['from']) + ['country' => 'US'];
+        $to = $clean($data['to']) + ['country' => 'US'];
+        $parcel = array_map('floatval', $data['parcel']);
 
         try {
-            $result = $easyPost->createUspsLabel($from, $to, $data['parcel']);
+            $result = $easyPost->createUspsLabel($from, $to, $parcel);
         } catch (EasyPostException $e) {
             return back()->withErrors(['easypost' => $e->getMessage()])->withInput();
-        } catch (ConnectionException) {
-            return back()->withErrors(['easypost' => 'Could not reach EasyPost. Please try again.'])->withInput();
+        } catch (ConnectionException $e) {
+            Log::error('EasyPost unreachable', ['message' => $e->getMessage()]);
+
+            return back()->withErrors([
+                'easypost' => 'Could not confirm with EasyPost. Please check My labels before trying again.',
+            ])->withInput();
         }
 
-        $label = $request->user()->labels()->create($result + [
-            'from_address' => $from,
-            'to_address' => $to,
-            'parcel' => $data['parcel'],
-        ]);
+        try {
+            $label = $request->user()->labels()->create($result + [
+                'from_address' => $from,
+                'to_address' => $to,
+                'parcel' => $parcel,
+            ]);
+        } catch (Throwable $e) {
+            // The label is already paid: keep what is needed to recover it.
+            Log::critical('Label purchased but not saved', [
+                'user_id' => $request->user()->id,
+                'result' => $result,
+            ]);
+
+            throw $e;
+        }
 
         return redirect()->route('labels.show', $label);
     }

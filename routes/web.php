@@ -27,6 +27,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/labels/create', [LabelController::class, 'create'])->name('labels.create');
     Route::post('/labels', [LabelController::class, 'store'])->name('labels.store');
     Route::get('/labels/{label}', [LabelController::class, 'show'])->name('labels.show');
+    Route::post('/labels', [LabelController::class, 'store'])->middleware('throttle:10,1')->name('labels.store');
 });
 
 require __DIR__.'/auth.php';

@@ -7,6 +7,7 @@ use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use RuntimeException;
 
 class EasyPostService
 {
@@ -15,8 +16,11 @@ class EasyPostService
     public function createUspsLabel(array $from, array $to, array $parcel): array
     {
         $shipment = $this->createShipment($from, $to, $parcel);
-        $rate = $this->cheapestUspsRate($shipment['rates'] ?? []);
+        $rate = $this->cheapestUspsRate($shipment);
         $bought = $this->buyRate($shipment['id'], $rate['id']);
+
+        // Trace of the paid shipment, in case saving it fails afterwards.
+        Log::info('EasyPost label purchased', ['shipment_id' => $shipment['id']]);
 
         $labelUrl = $bought['postage_label']['label_url'] ?? null;
 
@@ -25,7 +29,7 @@ class EasyPostService
         }
 
         return [
-            'easypost_shipment_id' => $bought['id'],
+            'easypost_shipment_id' => $shipment['id'],
             'carrier' => $rate['carrier'],
             'service' => $rate['service'],
             'rate' => $rate['rate'],
@@ -45,18 +49,31 @@ class EasyPostService
             ],
         ]);
 
-        return $this->handle($response);
+        $shipment = $this->handle($response);
+
+        if (empty($shipment['id'])) {
+            throw new EasyPostException('Unexpected response from EasyPost.');
+        }
+
+        return $shipment;
     }
 
-    private function cheapestUspsRate(array $rates): array
+    private function cheapestUspsRate(array $shipment): array
     {
-        $rate = collect($rates)
+        $rate = collect($shipment['rates'] ?? [])
             ->where('carrier', 'USPS')
             ->sortBy(fn (array $r) => (float) $r['rate'])
             ->first();
 
         if (! $rate) {
-            throw new EasyPostException('No USPS rates available for this shipment.');
+            $detail = $shipment['messages'][0]['message'] ?? null;
+
+            Log::warning('EasyPost returned no USPS rates', [
+                'shipment_id' => $shipment['id'],
+                'detail' => $detail,
+            ]);
+
+            throw new EasyPostException(trim('No USPS rates available for this shipment. '.$detail));
         }
 
         return $rate;
@@ -76,13 +93,15 @@ class EasyPostService
         $key = config('services.easypost.api_key');
 
         if (! $key) {
-            throw new EasyPostException('EasyPost API key is not configured.');
+            // Configuration problem, not a user-facing error: let it surface as a 500.
+            throw new RuntimeException('EasyPost API key is not configured.');
         }
 
         return Http::baseUrl(self::BASE_URL)
             ->withBasicAuth($key, '')
             ->acceptJson()
             ->asJson()
+            ->connectTimeout(10)
             ->timeout(30);
     }
 
@@ -99,6 +118,12 @@ class EasyPostService
             throw new EasyPostException(is_string($message) ? $message : 'EasyPost request failed.');
         }
 
-        return $response->json();
+        $json = $response->json();
+
+        if (! is_array($json)) {
+            throw new EasyPostException('Unexpected response from EasyPost.');
+        }
+
+        return $json;
     }
 }
